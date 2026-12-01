@@ -18,7 +18,7 @@ test('Node post-effect artifact registration remains busy until its complete own
 test('actual broker held fence survives SIGKILL, preserves reads, and requires exact trusted release',{skip:!existsSync(python)},async()=>{
  const directory=await mkdtemp(path.join(tmpdir(),'mcp-gate-crash-')),config=path.join(directory,'broker.json'),pidfile=path.join(directory,'pid');await writeFile(config,JSON.stringify({dataDir:path.join(directory,'data')}));
  const launch="import os,pathlib,runpy,sys;pathlib.Path(sys.argv.pop(1)).write_text(str(os.getpid()));runpy.run_module('amplifier_unified_mcp.server',run_name='__main__')";
- const create=()=>createMCPCapabilities({broker:{command:python,args:['-c',launch,pidfile,'--config',config],cwd:root},inspectSession:async()=>({workingDirectory:directory}),registerExternal:async()=>{throw Error('Unexpected artifact');}});
+ const create=()=>createMCPCapabilities({broker:{command:python,args:['-c',launch,pidfile,'--config',config],cwd:root},authorizeHost:async({clientId})=>clientId==='test',inspectSession:async()=>({workingDirectory:directory}),registerExternal:async()=>{throw Error('Unexpected artifact');}});
  let owner=create();const action=(operation:string,args:Json)=>owner.action({version:1,channel:'host',topic:'connectors',operation:'smartTools.'+operation,commandId:operation,args},{clientId:'test'});
  try{
   const participant=owner.quiescenceParticipant(),lease=await participant.acquire(c);assert.ok(lease);

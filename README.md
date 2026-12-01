@@ -40,7 +40,11 @@ python/.venv/bin/amplifier-unified-mcp --config /absolute/broker.json
 For host integration, import `createMCPCapabilities` from the Node package and
 configure its `broker.command` and `broker.args` to launch that Python environment.
 Provide the host's public session inspector, invalidation callback, and the
-Resources capability's external-resource registration callback. The
+Resources capability's external-resource registration callback. For host-scoped
+reads and actions, also provide `authorizeHost(context)`: it must return `true`
+only when the existing host authentication and administrative policy permit that
+caller. Without that confirmation, host scope is unavailable. A context with a
+session binding remains session-scoped. The
 [owner contract](contracts/mcp-owner.v1.md) and [public entry point](src/index.ts)
 describe that composition.
 

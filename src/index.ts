@@ -16,6 +16,8 @@ export interface Options {
  broker:BrokerOptions|{request:(method:string,args:Json)=>Promise<any>;close:()=>Promise<void>};
  /** Host authenticates the caller and returns authorized session metadata. */
  inspectSession:(uri:string,context:{clientId:string})=>Promise<{uri?:string;workingDirectory?:string}>;
+ /** Existing host policy must explicitly authorize this caller for host scope. */
+ authorizeHost?:(context:Readonly<Context>)=>Promise<boolean>;
  registerExternal:(context:{session:string;workingDirectory?:string},descriptor:Json)=>Promise<Json>;
  onInvalidate?:(topic:string,scope:string)=>void;
  /** Advisory completion signal; acquisition still proves and holds idle authority. */
@@ -99,7 +101,16 @@ export class MCPCapabilities {
  private call(method:string,args:Json){return this.broker.request!(method,args);}
  private mayBeIdle(){if(this.idleNotice)return;this.idleNotice=setTimeout(()=>{this.idleNotice=undefined;try{Promise.resolve(this.options.onMayBeIdle?.()).catch(()=>{})}catch{}},0);this.idleNotice.unref();}
  private changed(){if(this.notification)return;this.notification=setTimeout(()=>{this.notification=undefined;for(const [scope,at] of this.scopes)if(Date.now()-at<300000)this.options.onInvalidate?.('connectors',scope);},20);}
- private async authorize(scope:string,context:Context){this.scopes.delete(scope);this.scopes.set(scope,Date.now());while(this.scopes.size>64)this.scopes.delete(this.scopes.keys().next().value!);if(scope==='host')return {};if(!scope.startsWith('ahp-session:/')||scope.length>8192)throw Error('AHP session scope required.');if(context.session&&sessionOf(context)!==scope)throw Error('Session scope does not match authenticated context.');return this.options.inspectSession(scope,{clientId:context.clientId});}
+ private async authorize(scope:string,context:Context){
+  this.scopes.delete(scope);this.scopes.set(scope,Date.now());while(this.scopes.size>64)this.scopes.delete(this.scopes.keys().next().value!);
+  if(scope==='host'){
+   if(typeof context?.clientId!=='string'||!context.clientId||context.session!==undefined||!this.options.authorizeHost||await this.options.authorizeHost(context)!==true)throw Error('Authorized host caller context required.');
+   return {};
+  }
+  if(!scope.startsWith('ahp-session:/')||scope.length>8192)throw Error('AHP session scope required.');
+  if(context.session&&sessionOf(context)!==scope)throw Error('Session scope does not match authenticated context.');
+  return this.options.inspectSession(scope,{clientId:context.clientId});
+ }
  private record(scope:string,data:Json){return {topic:'connectors',scope,revision:++this.sequence,data:{mcp:data}};}
  actionSchemas=async()=>this.call('actions',{});
  read=async(request:{uri:string;topic:string;scope:string;clientId:string})=>{if(request.topic!=='connectors')throw Error('Unknown MCP topic.');const scope=scopeOf(request.scope);await this.authorize(scope,{clientId:request.clientId});return this.record(scope,await this.call('snapshot',{scope}));};

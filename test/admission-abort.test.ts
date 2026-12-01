@@ -5,7 +5,7 @@ const {createMCPCapabilities}=await import(process.env.MCP_NODE_MODULE?pathToFil
 const c={fenceId:'abort-fence',commandId:'abort-command',purpose:'distribution-update' as const,instanceId:'host-original',dataScope:'owned-abort'};
 const proof={...c,kind:'distribution-admission-abort' as const,verified:true as const,receiptId:'supervisor-abort'};
 const receipt={ownerId:'mcp',status:'released',receiptId:'owner-abort',fenceId:c.fenceId,commandId:c.commandId,instanceId:c.instanceId,dataScope:c.dataScope};
-const options=(request:any)=>({broker:{request,close:async()=>{}},inspectSession:async()=>({workingDirectory:'/owned'}),registerExternal:async()=>{throw Error('No artifact effect allowed')}});
+const options=(request:any)=>({broker:{request,close:async()=>{}},authorizeHost:async({clientId}:{clientId:string})=>clientId==='fixture',inspectSession:async()=>({workingDirectory:'/owned'}),registerExternal:async()=>{throw Error('No artifact effect allowed')}});
 const action=(owner:any)=>owner.action({version:1,channel:'host',topic:'connectors',operation:'smartTools.configure',args:{},commandId:'must-not-run'},{clientId:'fixture'});
 const pause=()=>{let resolve!:(value?:any)=>void;const promise=new Promise<any>(done=>resolve=done);return {promise,resolve}};
 const hello={protocolVersion:1,capabilities:{quiescence:{admissionAbort:{version:1}}}};
