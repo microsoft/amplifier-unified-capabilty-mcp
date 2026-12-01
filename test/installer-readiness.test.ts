@@ -7,7 +7,7 @@ test('actual broker fails before checkout without PATH, explicit installer readi
  const dir=await mkdtemp(path.join(tmpdir(),'mcp-installer-')),config=path.join(dir,'broker.json'),state=path.join(dir,'state'),uv=path.join(dir,'approved uv'),executed=path.join(dir,'must-not-execute');
  await writeFile(uv,`#!/bin/sh\ntouch "${executed}"\nexit 99\n`);await chmod(uv,0o700);
  await writeFile(config,JSON.stringify({dataDir:state}));
- const create=()=>createMCPCapabilities({broker:{command:python,args:['-I','-B','-m','amplifier_unified_mcp.server','--config',config],env:{PATH:path.join(dir,'absent')}},inspectSession:async()=>({workingDirectory:dir}),registerExternal:async()=>{throw Error('No artifacts allowed')}});
+ const create=()=>createMCPCapabilities({broker:{command:python,args:['-I','-B','-m','amplifier_unified_mcp.server','--config',config],env:{PATH:path.join(dir,'absent')}},authorizeHost:async({clientId}:{clientId:string})=>clientId==='fixture',inspectSession:async()=>({workingDirectory:dir}),registerExternal:async()=>{throw Error('No artifacts allowed')}});
  let owner=create();const action=(operation:string,args:any,id:string)=>owner.action({version:1,channel:'host',topic:'connectors',operation:'smartTools.'+operation,args,commandId:id},{clientId:'fixture'});let original:any;
  try{
   assert.ok((await owner.actionSchemas())['smartTools.installerReadiness']);

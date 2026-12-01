@@ -83,6 +83,11 @@ actual callback origin and preserves duplicate callback query keys without
 logging secrets. It checks session access and serializes administrative policy;
 a client ID by itself is not migration approval. Resource composition registers
 bounded descriptors idempotently, including recovery after acknowledgement loss.
+The adapter accepts host-scoped reads and actions only when the embedding host's
+`authorizeHost` hook explicitly confirms a caller context without a session
+binding. An omitted hook or refused context stops before broker access. Session
+scope continues to use the host's `inspectSession` authorization. The embedding
+host remains the authentication and administrative-policy owner.
 Only the broker's explicit artifact envelope, or a retained descriptor from a
 view-producing open/reconnect/context action, registers an external artifact.
 Smart Tool package descriptors and arbitrary tool-result descriptor fields are
